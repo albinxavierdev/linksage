@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import { Inter, Space_Grotesk } from 'next/font/google';
 import './globals.css';
 import { SiteHeader } from '@/components/site-header';
-import { Toaster } from "@/components/ui/toaster"
 import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
@@ -37,7 +36,6 @@ export default function RootLayout({
         <main className="flex-1">
           {children}
         </main>
-        <Toaster />
       </body>
     </html>
   );

@@ -1,13 +1,11 @@
 'use client';
 
 import { useFormState, useFormStatus } from 'react-dom';
-import { useEffect } from 'react';
 import { Link, Loader2 } from 'lucide-react';
 
 import { addLink, type AddLinkState } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 
 function SubmitButton() {
@@ -30,17 +28,6 @@ function SubmitButton() {
 export function AddLinkForm() {
   const initialState: AddLinkState = { message: null, error: null };
   const [state, dispatch] = useFormState(addLink, initialState);
-  const { toast } = useToast();
-
-  useEffect(() => {
-    if (state.error) {
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: state.error,
-      });
-    }
-  }, [state, toast]);
 
   return (
     <form action={dispatch}>
@@ -58,6 +45,9 @@ export function AddLinkForm() {
               aria-label="URL to save"
             />
           </div>
+           {state.error && (
+            <p className="text-sm text-destructive mt-2">{state.error}</p>
+          )}
         </CardHeader>
         <CardContent>
           
