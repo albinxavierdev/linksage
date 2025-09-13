@@ -66,8 +66,10 @@ export async function addLink(
       };
     }
 
-    const { title, description } = await fetchMetadata(url);
-    const tags = await generateTagsForLink({ url, title, description });
+    // Temporarily disable metadata fetching and AI tag generation to ensure core functionality
+    const title = url;
+    const description = "Description will be added later.";
+    const tags: string[] = [];
 
     await linksCollection.insertOne({
       url,
