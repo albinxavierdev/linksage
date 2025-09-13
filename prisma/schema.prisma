@@ -1,4 +1,3 @@
-
 datasource db {
   provider = "sqlite"
   url      = "file:./dev.db"
@@ -10,21 +9,21 @@ generator client {
 }
 
 model Link {
-  id          String      @id @default(cuid())
-  url         String      @unique
+  id          String   @id @default(cuid())
+  url         String   @unique
   title       String
   description String
-  tags        LinksOnTags[]
-  createdAt   DateTime    @default(now())
+  createdAt   DateTime @default(now())
+  tags        LinkTag[]
 }
 
 model Tag {
-  id    String      @id @default(cuid())
-  name  String      @unique
-  links LinksOnTags[]
+  id    String    @id @default(cuid())
+  name  String    @unique
+  links LinkTag[]
 }
 
-model LinksOnTags {
+model LinkTag {
   link   Link   @relation(fields: [linkId], references: [id])
   linkId String
   tag    Tag    @relation(fields: [tagId], references: [id])
