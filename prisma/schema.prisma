@@ -12,25 +12,26 @@ datasource db {
 }
 
 model Link {
-  id          String    @id @default(cuid())
-  url         String    @unique
+  id          String        @id @default(cuid())
+  url         String        @unique
   title       String
   description String
-  createdAt   DateTime  @default(now())
-  tags        LinkTag[]
+  createdAt   DateTime      @default(now())
+  tags        TagsOnLinks[]
 }
 
 model Tag {
-  id    String    @id @default(cuid())
-  name  String    @unique
-  links LinkTag[]
+  id    String        @id @default(cuid())
+  name  String        @unique
+  links TagsOnLinks[]
 }
 
-model LinkTag {
-  linkId String
-  tagId  String
-  link   Link   @relation(fields: [linkId], references: [id])
-  tag    Tag    @relation(fields: [tagId], references: [id])
+model TagsOnLinks {
+  link      Link     @relation(fields: [linkId], references: [id])
+  linkId    String
+  tag       Tag      @relation(fields: [tagId], references: [id])
+  tagId     String
+  assignedAt DateTime @default(now())
 
   @@id([linkId, tagId])
 }
