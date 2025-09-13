@@ -12,7 +12,7 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const ExpandSearchQueryInputSchema = z.object({
-  query: z.string().describe('The user\u2019s original search query.'),
+  query: z.string().describe('The user’s original search query.'),
 });
 export type ExpandSearchQueryInput = z.infer<typeof ExpandSearchQueryInputSchema>;
 
