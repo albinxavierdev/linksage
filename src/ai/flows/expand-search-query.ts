@@ -31,10 +31,8 @@ const expandSearchQueryPrompt = ai.definePrompt({
   name: 'expandSearchQueryPrompt',
   input: {schema: ExpandSearchQueryInputSchema},
   output: {schema: ExpandSearchQueryOutputSchema},
-  prompt: `You are an AI assistant designed to help users expand their search queries.
-
-  The user will provide an initial search query, and your task is to expand it with related keywords to improve search results.
-  Return a single string that incorporates the original query and related terms.
+  prompt: `You are an AI assistant that expands a user's search query with related keywords to improve search results.
+  Return a single string that incorporates the original query and the new, related terms.
 
   Original Query: {{{query}}}
   Expanded Query:`
