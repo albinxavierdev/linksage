@@ -3,10 +3,7 @@
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { eq, or, inArray, desc } from 'drizzle-orm';
 
-import { db } from '@/lib/db';
-import * as schema from '@/lib/schema';
 import { expandSearchQuery } from '@/ai/flows/expand-search-query';
 import { generateTagsForLink } from '@/ai/flows/generate-tags-for-link';
 
@@ -59,106 +56,36 @@ export async function addLink(
   const url = validatedFields.data.url;
 
   try {
+    // We can still simulate the AI part, but we won't save anything.
     const { title, description } = await fetchMetadata(url);
-    const tags = await generateTagsForLink({ url, title, description });
+    await generateTagsForLink({ url, title, description });
 
-    await db.transaction(async (tx) => {
-      // 1. Insert the link
-      const [newLink] = await tx
-        .insert(schema.links)
-        .values({
-          url,
-          title,
-          description,
-        })
-        .returning({ id: schema.links.id });
-
-      if (tags.length > 0) {
-        // 2. Insert tags, ignoring if they already exist
-        await tx
-          .insert(schema.tags)
-          .values(tags.map((tag) => ({ name: tag })))
-          .onConflictDoNothing();
-
-        // 3. Find the IDs of the tags we just inserted or that already existed
-        const tagObjects = await tx
-          .select({ id: schema.tags.id })
-          .from(schema.tags)
-          .where(inArray(schema.tags.name, tags));
-
-        // 4. Create the relationships in the join table
-        await tx.insert(schema.links_to_tags).values(
-          tagObjects.map((tag) => ({
-            linkId: newLink.id,
-            tagId: tag.id,
-          }))
-        );
-      }
-    });
   } catch (e: any) {
-    console.error('Failed to add link:', e);
+    console.error('Failed to process link:', e);
     return {
-      error: 'Something went wrong. Could not save the link.',
+      error: 'Something went wrong. Could not process the link.',
     };
   }
 
+  // Since nothing is saved, we just redirect.
   revalidatePath('/');
   revalidatePath('/all');
   redirect('/all');
 }
 
 export async function getAllLinks() {
-  const allLinks = await db.query.links.findMany({
-    with: {
-      tags: {
-        with: {
-          tag: true,
-        },
-      },
-    },
-    orderBy: [desc(schema.links.createdAt)],
-  });
-  return allLinks.map((link) => ({
-    ...link,
-    tags: link.tags.map((t) => t.tag.name),
-  }));
+  // Return an empty array as there is no database.
+  return [];
 }
 
 export async function searchLinks(query: string) {
   try {
+    // We can still call the AI flow to show how it would work.
     const { expandedQuery } = await expandSearchQuery({ query });
-    const keywords = expandedQuery
-      .split(' ')
-      .map((k) => k.trim())
-      .filter(Boolean);
-    
-    if (keywords.length === 0) return [];
-
-    const results = await db.query.links.findMany({
-      where: or(
-        ...keywords.map((keyword) =>
-          or(
-            eq(schema.links.title, keyword),
-            eq(schema.links.description, keyword)
-          )
-        )
-      ),
-      with: {
-        tags: {
-          with: {
-            tag: true
-          }
-        }
-      }
-    });
-
-    return results.map((link) => ({
-      ...link,
-      tags: link.tags.map((t) => t.tag.name),
-    }));
-
+    console.log('Expanded query (not used):', expandedQuery);
   } catch(e: any) {
     console.error('Failed to search links:', e);
-    return [];
   }
+  // Return an empty array as there is no database.
+  return [];
 }
