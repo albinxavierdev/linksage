@@ -78,7 +78,7 @@ export async function addLink(
     });
 
   } catch (e: any) {
-    console.error('Failed to process link:', e);
+    console.error('CRITICAL: Full error object in addLink:', e);
     return {
       error: 'Something went wrong. Could not process the link.',
     };
