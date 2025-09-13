@@ -1,12 +1,25 @@
 import type { Metadata } from 'next';
+import { Inter, Space_Grotesk } from 'next/font/google';
 import './globals.css';
 import { SiteHeader } from '@/components/site-header';
 import { Toaster } from "@/components/ui/toaster"
+import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
   title: 'LinkSage',
   description: 'AI-powered link management and search',
 };
+
+const fontBody = Inter({
+  subsets: ['latin'],
+  variable: '--font-body',
+});
+
+const fontHeadline = Space_Grotesk({
+  subsets: ['latin'],
+  variable: '--font-headline',
+});
+
 
 export default function RootLayout({
   children,
@@ -15,13 +28,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk&display=swap" rel="stylesheet" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter&display=swap" rel="stylesheet" />
-      </head>
-      <body className="font-body antialiased min-h-screen flex flex-col">
+      <body className={cn(
+        'min-h-screen flex flex-col antialiased',
+        fontBody.variable,
+        fontHeadline.variable,
+      )}>
         <SiteHeader />
         <main className="flex-1">
           {children}

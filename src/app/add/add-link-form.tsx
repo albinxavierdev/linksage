@@ -60,9 +60,7 @@ export function AddLinkForm() {
           </div>
         </CardHeader>
         <CardContent>
-          {state?.error && (
-            <p className="text-sm text-destructive">{state.error}</p>
-          )}
+          
         </CardContent>
         <CardFooter>
           <SubmitButton />
