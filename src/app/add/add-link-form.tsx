@@ -1,6 +1,7 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import { Link, Loader2 } from 'lucide-react';
 
 import { addLink, type AddLinkState } from '@/app/actions';
@@ -27,7 +28,7 @@ function SubmitButton() {
 
 export function AddLinkForm() {
   const initialState: AddLinkState = { message: null, error: null };
-  const [state, dispatch] = useFormState(addLink, initialState);
+  const [state, dispatch] = useActionState(addLink, initialState);
 
   return (
     <form action={dispatch}>
