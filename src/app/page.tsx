@@ -1,4 +1,4 @@
-import { searchLinks } from '@/app/actions';
+import { getAllLinks, searchLinks } from '@/app/actions';
 import { LinkCard } from '@/components/link-card';
 import { SearchForm } from '@/components/search-form';
 
@@ -8,8 +8,7 @@ export default async function Page({
   searchParams?: { q?: string };
 }) {
   const query = searchParams?.q || '';
-  // Since there is no database, we only search if there is a query.
-  const links = query ? await searchLinks(query) : [];
+  const links = query ? await searchLinks(query) : await getAllLinks();
 
   return (
     <div className="container px-4 md:px-6 py-8 md:py-12">
@@ -23,17 +22,26 @@ export default async function Page({
         <SearchForm initialQuery={query} />
       </div>
 
-      {/* The link display has been removed as there is no database to store links. */}
-      {query && links.length === 0 && (
-         <div className="mt-12 text-center py-16 rounded-lg bg-card border shadow-sm">
+      <div className="mt-12">
+        {links.length > 0 ? (
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {links.map((link: any) => (
+              <LinkCard key={link.id} link={link} />
+            ))}
+          </div>
+        ) : (
+          <div className="mt-12 text-center py-16 rounded-lg bg-card border shadow-sm">
             <h3 className="font-semibold text-lg">
-              No Links Found
+              {query ? 'No Links Found' : 'Your library is empty'}
             </h3>
             <p className="mt-2 text-muted-foreground">
-              Try a different search term.
+              {query
+                ? 'Try a different search term.'
+                : 'Add a link to get started.'}
             </p>
           </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

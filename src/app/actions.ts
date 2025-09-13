@@ -3,7 +3,9 @@
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { ObjectId } from 'mongodb';
 
+import { getLinksCollection } from '@/lib/mongodb';
 import { expandSearchQuery } from '@/ai/flows/expand-search-query';
 import { generateTagsForLink } from '@/ai/flows/generate-tags-for-link';
 
@@ -56,9 +58,24 @@ export async function addLink(
   const url = validatedFields.data.url;
 
   try {
-    // We can still simulate the AI part, but we won't save anything.
+    const linksCollection = await getLinksCollection();
+    const existingLink = await linksCollection.findOne({ url });
+    if (existingLink) {
+      return {
+        error: 'This link has already been saved.',
+      };
+    }
+
     const { title, description } = await fetchMetadata(url);
-    await generateTagsForLink({ url, title, description });
+    const tags = await generateTagsForLink({ url, title, description });
+
+    await linksCollection.insertOne({
+      url,
+      title,
+      description,
+      tags,
+      createdAt: new Date(),
+    });
 
   } catch (e: any) {
     console.error('Failed to process link:', e);
@@ -67,25 +84,67 @@ export async function addLink(
     };
   }
 
-  // Since nothing is saved, we just redirect.
   revalidatePath('/');
   revalidatePath('/all');
   redirect('/all');
 }
 
 export async function getAllLinks() {
-  // Return an empty array as there is no database.
-  return [];
+  try {
+    const linksCollection = await getLinksCollection();
+    const links = await linksCollection.find().sort({ createdAt: -1 }).toArray();
+    // Convert ObjectId to string for client-side consumption
+    return links.map(link => ({
+      ...link,
+      id: link._id.toString(),
+    }));
+  } catch (e: any) {
+    console.error('Failed to fetch links:', e);
+    return [];
+  }
 }
 
 export async function searchLinks(query: string) {
   try {
-    // We can still call the AI flow to show how it would work.
     const { expandedQuery } = await expandSearchQuery({ query });
-    console.log('Expanded query (not used):', expandedQuery);
+
+    const linksCollection = await getLinksCollection();
+    
+    // Note: A text index on 'title', 'description', and 'tags' is required for this to work.
+    // You must create it manually in your MongoDB Atlas dashboard.
+    const links = await linksCollection.find(
+      { $text: { $search: expandedQuery } }
+    ).toArray();
+    
+    return links.map(link => ({
+      ...link,
+      id: link._id.toString(),
+    }));
   } catch(e: any) {
     console.error('Failed to search links:', e);
+    // Fallback to simple regex search if text search fails (e.g., index not created)
+    return simpleSearch(query);
   }
-  // Return an empty array as there is no database.
-  return [];
+}
+
+async function simpleSearch(query:string) {
+  try {
+    const linksCollection = await getLinksCollection();
+    const regex = new RegExp(query, 'i');
+    const links = await linksCollection.find({
+      $or: [
+        { title: regex },
+        { description: regex },
+        { url: regex },
+        { tags: regex }
+      ]
+    }).sort({ createdAt: -1 }).toArray();
+    return links.map(link => ({
+      ...link,
+      id: link._id.toString(),
+    }));
+  } catch(e:any) {
+    console.error('Failed to perform simple search:', e);
+    return [];
+  }
 }
