@@ -1,14 +1,12 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-generator client {
-  provider      = "prisma-client-js"
-  binaryTargets = ["native", "debian-openssl-3.0.x"]
-}
 
 datasource db {
   provider = "sqlite"
   url      = "file:./dev.db"
+}
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
 }
 
 model Link {
@@ -16,21 +14,21 @@ model Link {
   url         String      @unique
   title       String
   description String
-  tags        LinkTag[]
+  tags        LinksOnTags[]
   createdAt   DateTime    @default(now())
 }
 
 model Tag {
-  id    Int       @id @default(autoincrement())
-  name  String    @unique
-  links LinkTag[]
+  id    String      @id @default(cuid())
+  name  String      @unique
+  links LinksOnTags[]
 }
 
-model LinkTag {
+model LinksOnTags {
   link   Link   @relation(fields: [linkId], references: [id])
   linkId String
   tag    Tag    @relation(fields: [tagId], references: [id])
-  tagId  Int
+  tagId  String
 
   @@id([linkId, tagId])
 }
