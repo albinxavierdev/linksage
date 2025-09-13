@@ -1,61 +1,51 @@
-'use client';
+import { sqliteTable, text, integer, primaryKey } from 'drizzle-orm/sqlite-core';
+import { relations } from 'drizzle-orm';
 
-import { useFormState, useFormStatus } from 'react-dom';
-import { Link, Loader2 } from 'lucide-react';
+export const links = sqliteTable('links', {
+  id: integer('id').primaryKey(),
+  url: text('url').notNull(),
+  title: text('title').notNull(),
+  description: text('description'),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(new Date()),
+});
 
-import { addLink, type AddLinkState } from '@/app/actions';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
+export const tags = sqliteTable('tags', {
+  id: integer('id').primaryKey(),
+  name: text('name').notNull().unique(),
+});
 
-function SubmitButton() {
-  const { pending } = useFormStatus();
+export const links_to_tags = sqliteTable(
+  'links_to_tags',
+  {
+    linkId: integer('link_id')
+      .notNull()
+      .references(() => links.id),
+    tagId: integer('tag_id')
+      .notNull()
+      .references(() => tags.id),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.linkId, t.tagId] }),
+  })
+);
 
-  return (
-    <Button type="submit" disabled={pending} className="w-full">
-      {pending ? (
-        <>
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          Saving...
-        </>
-      ) : (
-        'Save Link'
-      )}
-    </Button>
-  );
-}
+export const linksRelations = relations(links, ({ many }) => ({
+  tags: many(links_to_tags),
+}));
 
-export function AddLinkForm() {
-  const initialState: AddLinkState = { message: null, error: null };
-  const [state, dispatch] = useFormState(addLink, initialState);
+export const tagsRelations = relations(tags, ({ many }) => ({
+  links: many(links_to_tags),
+}));
 
-  return (
-    <form action={dispatch}>
-      <Card>
-        <CardHeader>
-          <div className="relative">
-            <Link className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              id="url"
-              name="url"
-              type="url"
-              placeholder="https://example.com"
-              required
-              className="pl-10"
-              aria-label="URL to save"
-            />
-          </div>
-           {state.error && (
-            <p className="text-sm text-destructive mt-2">{state.error}</p>
-          )}
-        </CardHeader>
-        <CardContent>
-          
-        </CardContent>
-        <CardFooter>
-          <SubmitButton />
-        </CardFooter>
-      </Card>
-    </form>
-  );
-}
+export const linksToTagsRelations = relations(links_to_tags, ({ one }) => ({
+  link: one(links, {
+    fields: [links_to_tags.linkId],
+    references: [links.id],
+  }),
+  tag: one(tags, {
+    fields: [links_to_tags.tagId],
+    references: [tags.id],
+  }),
+}));
