@@ -1,41 +1,61 @@
-import { pgTable, text, serial, timestamp, primaryKey, integer } from 'drizzle-orm/pg-core';
-import { relations, sql } from 'drizzle-orm';
+'use client';
 
-export const links = pgTable('links', {
-  id: serial('id').primaryKey(),
-  url: text('url').notNull().unique(),
-  title: text('title').notNull(),
-  description: text('description'),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-});
+import { useFormState, useFormStatus } from 'react-dom';
+import { Link, Loader2 } from 'lucide-react';
 
-export const tags = pgTable('tags', {
-  id: serial('id').primaryKey(),
-  name: text('name').notNull().unique(),
-});
+import { addLink, type AddLinkState } from '@/app/actions';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 
-export const linksToTags = pgTable('links_to_tags', {
-  linkId: integer('link_id').notNull().references(() => links.id),
-  tagId: integer('tag_id').notNull().references(() => tags.id),
-}, (t) => ({
-  pk: primaryKey({ columns: [t.linkId, t.tagId] }),
-}));
+function SubmitButton() {
+  const { pending } = useFormStatus();
 
-export const linksRelations = relations(links, ({ many }) => ({
-  linksToTags: many(linksToTags),
-}));
+  return (
+    <Button type="submit" disabled={pending} className="w-full">
+      {pending ? (
+        <>
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          Saving...
+        </>
+      ) : (
+        'Save Link'
+      )}
+    </Button>
+  );
+}
 
-export const tagsRelations = relations(tags, ({ many }) => ({
-  linksToTags: many(linksToTags),
-}));
+export function AddLinkForm() {
+  const initialState: AddLinkState = { message: null, error: null };
+  const [state, dispatch] = useFormState(addLink, initialState);
 
-export const linksToTagsRelations = relations(linksToTags, ({ one }) => ({
-  link: one(links, {
-    fields: [linksToTags.linkId],
-    references: [links.id],
-  }),
-  tag: one(tags, {
-    fields: [linksToTags.tagId],
-    references: [tags.id],
-  }),
-}));
+  return (
+    <form action={dispatch}>
+      <Card>
+        <CardHeader>
+          <div className="relative">
+            <Link className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              id="url"
+              name="url"
+              type="url"
+              placeholder="https://example.com"
+              required
+              className="pl-10"
+              aria-label="URL to save"
+            />
+          </div>
+           {state.error && (
+            <p className="text-sm text-destructive mt-2">{state.error}</p>
+          )}
+        </CardHeader>
+        <CardContent>
+          
+        </CardContent>
+        <CardFooter>
+          <SubmitButton />
+        </CardFooter>
+      </Card>
+    </form>
+  );
+}
