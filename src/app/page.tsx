@@ -1,4 +1,4 @@
-import { getAllLinks, searchLinks } from '@/app/actions';
+import { searchLinks } from '@/app/actions';
 import { LinkCard } from '@/components/link-card';
 import { SearchForm } from '@/components/search-form';
 
@@ -8,8 +8,8 @@ export default async function Page({
   searchParams?: { q?: string };
 }) {
   const query = searchParams?.q || '';
-  // On the home page, if there is a query, we search. Otherwise, we show the most recent links.
-  const links = query ? await searchLinks(query) : await getAllLinks();
+  // Since there is no database, we only search if there is a query.
+  const links = query ? await searchLinks(query) : [];
 
   return (
     <div className="container px-4 md:px-6 py-8 md:py-12">
@@ -23,26 +23,17 @@ export default async function Page({
         <SearchForm initialQuery={query} />
       </div>
 
-      <div className="mt-12">
-        {links.length > 0 ? (
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {links.map((link) => (
-              <LinkCard key={link.id} link={link} />
-            ))}
-          </div>
-        ) : (
-          <div className="text-center py-16 rounded-lg bg-card border shadow-sm">
+      {/* The link display has been removed as there is no database to store links. */}
+      {query && links.length === 0 && (
+         <div className="mt-12 text-center py-16 rounded-lg bg-card border shadow-sm">
             <h3 className="font-semibold text-lg">
-              {query ? 'No Links Found' : 'Your Nest is Empty'}
+              No Links Found
             </h3>
             <p className="mt-2 text-muted-foreground">
-              {query
-                ? 'Try a different search term.'
-                : 'Start by adding your first link!'}
+              Try a different search term.
             </p>
           </div>
-        )}
-      </div>
+      )}
     </div>
   );
 }
