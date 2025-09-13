@@ -1,20 +1,20 @@
-import { sqliteTable, text, integer, primaryKey } from 'drizzle-orm/sqlite-core';
+import { pgTable, text, serial, timestamp, primaryKey, integer } from 'drizzle-orm/pg-core';
 import { relations, sql } from 'drizzle-orm';
 
-export const links = sqliteTable('links', {
-  id: integer('id').primaryKey(),
+export const links = pgTable('links', {
+  id: serial('id').primaryKey(),
   url: text('url').notNull().unique(),
   title: text('title').notNull(),
   description: text('description'),
-  createdAt: integer('created_at', { mode: 'timestamp' }).notNull().default(sql`CURRENT_TIMESTAMP`),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
-export const tags = sqliteTable('tags', {
-  id: integer('id').primaryKey(),
+export const tags = pgTable('tags', {
+  id: serial('id').primaryKey(),
   name: text('name').notNull().unique(),
 });
 
-export const linksToTags = sqliteTable('links_to_tags', {
+export const linksToTags = pgTable('links_to_tags', {
   linkId: integer('link_id').notNull().references(() => links.id),
   tagId: integer('tag_id').notNull().references(() => tags.id),
 }, (t) => ({
