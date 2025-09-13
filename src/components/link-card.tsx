@@ -13,7 +13,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 
 interface LinkCardProps {
-  link: LinkType;
+  link: LinkType & { tags: string[] };
 }
 
 export function LinkCard({ link }: LinkCardProps) {
@@ -38,7 +38,7 @@ export function LinkCard({ link }: LinkCardProps) {
         {link.tags.length > 0 && (
           <div className="flex flex-wrap gap-2">
             <Tag className="h-4 w-4 text-muted-foreground mt-0.5" />
-            {link.tags.map((tag) => (
+            {link.tags.map((tag: string) => (
               <Badge key={tag} variant="secondary" className="font-normal">
                 {tag}
               </Badge>
