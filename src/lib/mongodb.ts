@@ -26,7 +26,7 @@ async function connectToDatabase(): Promise<{ client: MongoClient, db: Db }> {
   if (!cached.promise) {
     cached.promise = MongoClient.connect(MONGODB_URI, {}).then((client) => {
       // Note: You can change the database name to whatever you want.
-      const db = client.db('linksage');
+      const db = client.db('Cluster0');
       return { client, db };
     });
   }
