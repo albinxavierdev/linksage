@@ -4,8 +4,7 @@ datasource db {
 }
 
 generator client {
-  provider      = "prisma-client-js"
-  binaryTargets = ["native", "debian-openssl-3.0.x"]
+  provider        = "prisma-client-js"
 }
 
 model Link {
@@ -14,16 +13,16 @@ model Link {
   title       String
   description String
   createdAt   DateTime @default(now())
-  tags        LinkTag[]
+  tags        TagsOnLinks[]
 }
 
 model Tag {
-  id    String    @id @default(cuid())
-  name  String    @unique
-  links LinkTag[]
+  id    String   @id @default(cuid())
+  name  String   @unique
+  links TagsOnLinks[]
 }
 
-model LinkTag {
+model TagsOnLinks {
   link   Link   @relation(fields: [linkId], references: [id])
   linkId String
   tag    Tag    @relation(fields: [tagId], references: [id])
