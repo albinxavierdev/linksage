@@ -29,9 +29,8 @@ const prompt = ai.definePrompt({
   name: 'generateTagsForLinkPrompt',
   input: {schema: GenerateTagsForLinkInputSchema},
   output: {schema: GenerateTagsForLinkOutputSchema},
-  prompt: `You are an expert tag generator. Given a URL, title, and description, you will generate 3-6 tags that are relevant to the content of the link.
+  prompt: `You are an expert tag generator. Based on the provided title and description, generate 3 to 5 relevant tags for the following web link. Return the tags as a JSON array of strings.
 
-URL: {{{url}}}
 Title: {{{title}}}
 Description: {{{description}}}
 
