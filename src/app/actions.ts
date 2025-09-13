@@ -3,7 +3,10 @@
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import prisma from '@/lib/prisma';
+import { eq, or, inArray, desc } from 'drizzle-orm';
+
+import { db } from '@/lib/db';
+import * as schema from '@/lib/schema';
 import { generateTagsForLink } from '@/ai/flows/generate-tags-for-link';
 import { expandSearchQuery } from '@/ai/flows/expand-search-query';
 
@@ -80,7 +83,9 @@ export async function addLink(
 
   try {
     // Check if link already exists
-    const existingLink = await prisma.link.findUnique({ where: { url } });
+    const existingLink = await db.query.links.findFirst({
+      where: eq(schema.links.url, url),
+    });
     if (existingLink) {
       return { error: 'This link has already been saved.' };
     }
@@ -94,32 +99,36 @@ export async function addLink(
     const tagNames = await generateTagsForLink({ url, title, description });
     const lowerCaseTags = tagNames.map((tag) => tag.toLowerCase());
 
-    const tags = await Promise.all(
+    // Upsert tags
+    const insertedTags = await Promise.all(
       lowerCaseTags.map(async (name) => {
-        return prisma.tag.upsert({
-          where: { name },
-          update: {},
-          create: { name },
-        });
+        const existingTag = await db.query.tags.findFirst({ where: eq(schema.tags.name, name) });
+        if (existingTag) {
+          return existingTag;
+        }
+        const newTag = await db.insert(schema.tags).values({ name }).returning();
+        return newTag[0];
       })
     );
 
-    await prisma.link.create({
-      data: {
-        url,
-        title,
-        description,
-        tags: {
-          create: tags.map((tag) => ({
-            tag: {
-              connect: {
-                id: tag.id,
-              },
-            },
-          })),
-        },
-      },
-    });
+
+    const newLink = await db.insert(schema.links).values({
+      url,
+      title,
+      description,
+      createdAt: new Date(),
+    }).returning({ id: schema.links.id });
+
+    const linkId = newLink[0].id;
+
+    // Create relationships
+    await db.insert(schema.linksToTags).values(
+      insertedTags.map(tag => ({
+        linkId,
+        tagId: tag.id,
+      }))
+    );
+
 
   } catch (error) {
     console.error(error);
@@ -141,21 +150,20 @@ export async function addLink(
  */
 export async function getAllLinks() {
   try {
-    const links = await prisma.link.findMany({
-      orderBy: {
-        createdAt: 'desc',
-      },
-      include: {
-        tags: {
-          include: {
+    const links = await db.query.links.findMany({
+      orderBy: [desc(schema.links.createdAt)],
+      with: {
+        linksToTags: {
+          with: {
             tag: true,
           },
         },
       },
     });
+
     return links.map((link) => ({
       ...link,
-      tags: link.tags.map((t) => t.tag.name),
+      tags: link.linksToTags.map((t) => t.tag.name),
     }));
   } catch (error) {
     console.error('Failed to fetch links:', error);
@@ -179,29 +187,40 @@ export async function searchLinks(query: string) {
       .split(' ')
       .filter((term) => term.length > 1);
 
-    const links = await prisma.link.findMany({
-      where: {
-        OR: terms.flatMap((term) => [
-          { title: { contains: term, mode: 'insensitive' } },
-          { description: { contains: term, mode: 'insensitive' } },
-          { tags: { some: { tag: { name: { contains: term, mode: 'insensitive' } } } } },
-        ]),
-      },
-      orderBy: {
-        createdAt: 'desc',
-      },
-      include: {
-        tags: {
-          include: {
-            tag: true,
-          },
-        },
-      },
+    // Find tags that match the search terms
+    const matchingTags = await db.query.tags.findMany({
+        where: or(...terms.map(term => eq(schema.tags.name, term)))
+    });
+    const matchingTagIds = matchingTags.map(t => t.id);
+
+    // Find links that have those tags
+    let linksWithTags: { linkId: number }[] = [];
+    if (matchingTagIds.length > 0) {
+        linksWithTags = await db.select({ linkId: schema.linksToTags.linkId })
+            .from(schema.linksToTags)
+            .where(inArray(schema.linksToTags.tagId, matchingTagIds));
+    }
+    const linkIdsFromTags = linksWithTags.map(l => l.linkId);
+
+    const links = await db.query.links.findMany({
+        where: or(
+            ...terms.map((term) => eq(schema.links.title, term)),
+            ...terms.map((term) => eq(schema.links.description, term)),
+            ...(linkIdsFromTags.length > 0 ? [inArray(schema.links.id, linkIdsFromTags)] : [])
+        ),
+        orderBy: [desc(schema.links.createdAt)],
+        with: {
+            linksToTags: {
+                with: {
+                    tag: true
+                }
+            }
+        }
     });
 
     return links.map((link) => ({
       ...link,
-      tags: link.tags.map((t) => t.tag.name),
+      tags: link.linksToTags.map((t) => t.tag.name),
     }));
   } catch (error) {
     console.error('Failed to search for links:', error);

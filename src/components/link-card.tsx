@@ -1,4 +1,3 @@
-import type { Link as LinkType } from '@prisma/client';
 import { formatDistanceToNow } from 'date-fns';
 import { ExternalLink, Tag } from 'lucide-react';
 
@@ -13,7 +12,14 @@ import {
 import { Badge } from '@/components/ui/badge';
 
 interface LinkCardProps {
-  link: LinkType & { tags: string[] };
+  link: {
+    id: number;
+    url: string;
+    title: string;
+    description: string | null;
+    createdAt: Date;
+    tags: string[];
+  }
 }
 
 export function LinkCard({ link }: LinkCardProps) {
