@@ -37,5 +37,5 @@ async function connectToDatabase(): Promise<{ client: MongoClient, db: Db }> {
 export async function getLinksCollection() {
     const { db } = await connectToDatabase();
     // Note: You can change the collection name to whatever you want.
-    return db.collection('links');
+    return db.collection('linksage');
 }
