@@ -30,7 +30,11 @@ async function fetchMetadata(
   url: string
 ): Promise<{ title: string; description: string }> {
   try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000); // 5-second timeout
+
     const response = await fetch(url, {
+      signal: controller.signal,
       headers: {
         'User-Agent':
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
@@ -38,6 +42,8 @@ async function fetchMetadata(
       },
       next: { revalidate: 3600 }, // Revalidate cache every hour
     });
+
+    clearTimeout(timeoutId);
 
     if (!response.ok) {
       console.error(`Failed to fetch ${url}: ${response.statusText}`);
@@ -56,7 +62,11 @@ async function fetchMetadata(
 
     return { title: title.trim(), description: description.trim() };
   } catch (error) {
-    console.error('Error fetching metadata:', error);
+    if (error instanceof Error && error.name === 'AbortError') {
+      console.error(`Timeout fetching metadata for ${url}`);
+    } else {
+      console.error('Error fetching metadata:', error);
+    }
     return { title: url, description: 'Could not fetch metadata.' };
   }
 }
