@@ -86,7 +86,7 @@ export async function addLink(
 
   revalidatePath('/');
   revalidatePath('/all');
-  redirect('/all');
+  redirect('/');
 }
 
 export async function getAllLinks() {
