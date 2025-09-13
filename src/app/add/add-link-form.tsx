@@ -7,7 +7,7 @@ import { Link, Loader2 } from 'lucide-react';
 import { addLink, type AddLinkState } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
+import { Card, CardFooter, CardHeader } from '@/components/ui/card';
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -50,9 +50,6 @@ export function AddLinkForm() {
             <p className="text-sm text-destructive mt-2">{state.error}</p>
           )}
         </CardHeader>
-        <CardContent>
-          
-        </CardContent>
         <CardFooter>
           <SubmitButton />
         </CardFooter>
