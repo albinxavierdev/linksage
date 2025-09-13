@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { eq, or, inArray, desc } from 'drizzle-orm';
+import { eq, or, inArray, desc, like } from 'drizzle-orm';
 
 import { db } from '@/lib/db';
 import * as schema from '@/lib/schema';
@@ -116,18 +116,19 @@ export async function addLink(
       url,
       title,
       description,
-      createdAt: new Date(),
     }).returning({ id: schema.links.id });
 
     const linkId = newLink[0].id;
 
     // Create relationships
-    await db.insert(schema.linksToTags).values(
-      insertedTags.map(tag => ({
-        linkId,
-        tagId: tag.id,
-      }))
-    );
+    if (insertedTags.length > 0) {
+      await db.insert(schema.linksToTags).values(
+        insertedTags.map(tag => ({
+          linkId,
+          tagId: tag.id,
+        }))
+      );
+    }
 
 
   } catch (error) {
@@ -185,11 +186,14 @@ export async function searchLinks(query: string) {
     const terms = expandedQuery
       .toLowerCase()
       .split(' ')
+      .map(term => term.trim())
       .filter((term) => term.length > 1);
+    
+    const likeTerms = terms.map(term => `%${term}%`);
 
     // Find tags that match the search terms
     const matchingTags = await db.query.tags.findMany({
-        where: or(...terms.map(term => eq(schema.tags.name, term)))
+        where: or(...terms.map(term => like(schema.tags.name, `%${term}%`)))
     });
     const matchingTagIds = matchingTags.map(t => t.id);
 
@@ -204,8 +208,8 @@ export async function searchLinks(query: string) {
 
     const links = await db.query.links.findMany({
         where: or(
-            ...terms.map((term) => eq(schema.links.title, term)),
-            ...terms.map((term) => eq(schema.links.description, term)),
+            ...likeTerms.map((term) => like(schema.links.title, term)),
+            ...likeTerms.map((term) => like(schema.links.description, term)),
             ...(linkIdsFromTags.length > 0 ? [inArray(schema.links.id, linkIdsFromTags)] : [])
         ),
         orderBy: [desc(schema.links.createdAt)],
@@ -218,7 +222,15 @@ export async function searchLinks(query: string) {
         }
     });
 
-    return links.map((link) => ({
+    // Deduplicate links
+    const uniqueLinks = new Map<number, typeof links[0]>();
+    links.forEach(link => {
+      if (!uniqueLinks.has(link.id)) {
+        uniqueLinks.set(link.id, link);
+      }
+    });
+
+    return Array.from(uniqueLinks.values()).map((link) => ({
       ...link,
       tags: link.linksToTags.map((t) => t.tag.name),
     }));

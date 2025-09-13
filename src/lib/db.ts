@@ -8,7 +8,7 @@ const tursoAuthToken = process.env.TURSO_AUTH_TOKEN;
 
 let client;
 
-if (tursoUrl && tursoUrl !== 'YOUR_TURSO_DATABASE_URL') {
+if (tursoUrl && tursoUrl !== 'YOUR_TURSO_DATABASE_URL' && tursoAuthToken) {
   client = createClient({
     url: tursoUrl,
     authToken: tursoAuthToken,
